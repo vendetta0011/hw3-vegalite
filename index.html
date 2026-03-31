@@ -1,0 +1,294 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HW III - Vega-Lite Visualizations</title>
+  <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f4f4f8;
+      margin: 0;
+      padding: 20px 40px;
+      color: #333;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+      color: #1a1a2e;
+    }
+    h2 {
+      text-align: center;
+      font-weight: 400;
+      color: #555;
+      margin-top: 0;
+      margin-bottom: 30px;
+    }
+    .chart-container {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+      padding: 24px;
+      margin-bottom: 28px;
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .chart-container h3 {
+      margin-top: 0;
+      color: #1a1a2e;
+      border-bottom: 2px solid #e0e0e0;
+      padding-bottom: 8px;
+    }
+    .chart-container p {
+      color: #777;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    #multiview {
+      max-width: 1100px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+  </style>
+</head>
+<body>
+
+<h1>VISUALIZATION - Assignment 3</h1>
+<h2>Visualizing Office Supply Sales Data using Vega-Lite</h2>
+
+<!-- Chart 1: Donut Chart -->
+<div class="chart-container">
+  <h3>1. Donut Chart - Sales Total by Rep</h3>
+  <p>Shows the total sales contribution of each sales representative. Hover for details.</p>
+  <div id="donut-chart"></div>
+</div>
+
+<!-- Chart 2: Streamgraph -->
+<div class="chart-container">
+  <h3>2. Streamgraph - Total over Time by Item</h3>
+  <p>Shows how the Total varied over time for each item, colored by Item category.</p>
+  <div id="streamgraph"></div>
+</div>
+
+<!-- Chart 3: Trellis Histogram -->
+<div class="chart-container">
+  <h3>3. Trellis Histogram - Units Distribution by Item</h3>
+  <p>Histogram of Units sold per Item with a rule overlay indicating the mean Units for each Item.</p>
+  <div id="trellis-histogram"></div>
+</div>
+
+<!-- Chart 4: Grouped Bar Chart -->
+<div class="chart-container">
+  <h3>4. Grouped Bar Chart - Total by Region & Item (Interactive)</h3>
+  <p>Click on a bar to highlight that item across all regions.</p>
+  <div id="grouped-bar"></div>
+</div>
+
+<!-- Chart 5: Interactive Scatter Plot -->
+<div class="chart-container">
+  <h3>5. Scatter Plot - Units vs Total (Interactive Brush)</h3>
+  <p>Drag to select a region and explore the relationship between Units, Total, and Unit Cost.</p>
+  <div id="scatter-plot"></div>
+</div>
+
+<!-- Multiview -->
+<div class="chart-container" style="max-width:1100px;">
+  <h3>6. Multiview - All 5 Visualizations</h3>
+  <p>All five views concatenated into a single multiview specification.</p>
+  <div id="multiview"></div>
+</div>
+
+<script>
+// Inline CSV data
+const csvData = `OrderDate,Region,Rep,Item,Units,Unit Cost,Total
+2021-01-06,East,Jones,Pencil,95,1.99,189.05
+2021-01-23,Central,Kivell,Binder,50,19.99,999.5
+2021-02-09,Central,Jardine,Pencil,36,4.99,179.64
+2021-02-26,Central,Gill,Pen,27,19.99,539.73
+2021-03-15,West,Sorvino,Pencil,56,2.99,167.44
+2021-04-01,East,Jones,Binder,60,4.99,299.4
+2021-04-18,Central,Andrews,Pencil,75,1.99,149.25
+2021-05-05,Central,Jardine,Pencil,90,4.99,449.1
+2021-05-22,West,Thompson,Pencil,32,1.99,63.68
+2021-06-08,East,Jones,Binder,60,8.99,539.4
+2021-06-25,Central,Morgan,Pencil,90,4.99,449.1
+2021-07-12,East,Howard,Binder,29,1.99,57.71
+2021-07-29,East,Parent,Binder,81,19.99,1619.19
+2021-08-15,East,Jones,Pencil,35,4.99,174.65
+2021-09-01,Central,Smith,Desk,2,125,250
+2021-09-18,East,Jones,Pen Set,16,15.99,255.84
+2021-10-05,Central,Morgan,Binder,28,8.99,251.72
+2021-10-22,East,Jones,Pen,64,8.99,575.36
+2021-11-08,East,Parent,Pen,15,19.99,299.85
+2021-11-25,Central,Kivell,Pen Set,96,4.99,479.04
+2021-12-12,Central,Smith,Pencil,67,1.29,86.43
+2021-12-29,East,Parent,Pen Set,74,15.99,1183.26
+2022-01-15,Central,Gill,Binder,46,8.99,413.54
+2022-02-01,Central,Smith,Binder,87,15,1305
+2022-02-18,East,Jones,Binder,4,4.99,19.96
+2022-03-07,West,Sorvino,Binder,7,19.99,139.93
+2022-03-24,Central,Jardine,Pen Set,50,4.99,249.5
+2022-04-10,Central,Andrews,Pencil,66,1.99,131.34
+2022-04-27,East,Howard,Pen,96,4.99,479.04
+2022-05-14,Central,Gill,Pencil,53,1.29,68.37
+2022-05-31,Central,Gill,Binder,80,8.99,719.2
+2022-06-17,Central,Kivell,Desk,5,125,625
+2022-07-04,East,Jones,Pen Set,62,4.99,309.38
+2022-07-21,Central,Morgan,Pen Set,55,12.49,686.95
+2022-08-07,Central,Kivell,Pen Set,42,23.95,1005.9
+2022-08-24,West,Sorvino,Desk,3,275,825
+2022-09-10,Central,Gill,Pencil,7,1.29,9.03
+2022-09-27,West,Sorvino,Pen,76,1.99,151.24
+2022-10-14,West,Thompson,Binder,57,19.99,1139.43
+2022-10-31,Central,Andrews,Pencil,14,1.29,18.06
+2022-11-17,Central,Jardine,Binder,11,4.99,54.89
+2022-12-04,Central,Jardine,Binder,94,19.99,1879.06
+2022-12-21,Central,Andrews,Binder,28,4.99,139.72`;
+
+const dataValues = {
+  "data": {"format": {"type": "csv"}, "values": csvData}
+};
+
+// CHART 1: Donut Chart
+const donutSpec = {
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": "Sales Total by Representative",
+  "width": 300,
+  "height": 300,
+  ...dataValues,
+  "mark": {"type": "arc", "innerRadius": 60, "stroke": "#fff", "strokeWidth": 2},
+  "encoding": {
+    "theta": {"field": "Total", "type": "quantitative", "aggregate": "sum"},
+    "color": {"field": "Rep", "type": "nominal", "scale": {"scheme": "tableau20"}, "legend": {"title": "Sales Rep"}},
+    "tooltip": [
+      {"field": "Rep", "type": "nominal", "title": "Representative"},
+      {"field": "Total", "type": "quantitative", "aggregate": "sum", "title": "Total Sales ($)", "format": ",.2f"}
+    ]
+  }
+};
+
+// CHART 2: Streamgraph
+const streamgraphSpec = {
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": "Total Sales Over Time by Item (Streamgraph)",
+  "width": 700,
+  "height": 300,
+  ...dataValues,
+  "mark": {"type": "area", "interpolate": "monotone", "opacity": 0.85},
+  "encoding": {
+    "x": {"field": "OrderDate", "type": "temporal", "timeUnit": "yearmonth", "title": "Order Date", "axis": {"format": "%b %Y", "labelAngle": -45}},
+    "y": {"field": "Total", "type": "quantitative", "aggregate": "sum", "title": "Total Sales ($)", "stack": "center"},
+    "color": {"field": "Item", "type": "nominal", "scale": {"scheme": "category10"}, "legend": {"title": "Item"}},
+    "tooltip": [
+      {"field": "Item", "type": "nominal"},
+      {"field": "OrderDate", "type": "temporal", "timeUnit": "yearmonth", "title": "Month"},
+      {"field": "Total", "type": "quantitative", "aggregate": "sum", "title": "Total ($)", "format": ",.2f"}
+    ]
+  }
+};
+
+// CHART 3: Trellis Histogram
+const trellisSpec = {
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": "Distribution of Units Sold - Trellis by Item",
+  "width": 140,
+  "height": 140,
+  ...dataValues,
+  "columns": 3,
+  "facet": {"field": "Item", "type": "nominal", "title": "Item"},
+  "spec": {
+    "layer": [
+      {
+        "mark": {"type": "bar", "opacity": 0.75, "color": "#4c78a8"},
+        "encoding": {
+          "x": {"field": "Units", "type": "quantitative", "bin": {"maxbins": 10}, "title": "Units"},
+          "y": {"aggregate": "count", "type": "quantitative", "title": "Count"}
+        }
+      },
+      {
+        "mark": {"type": "rule", "color": "red", "strokeWidth": 2, "strokeDash": [6, 3]},
+        "encoding": {
+          "x": {"field": "Units", "type": "quantitative", "aggregate": "mean"},
+          "tooltip": [{"field": "Units", "type": "quantitative", "aggregate": "mean", "title": "Mean Units", "format": ".1f"}]
+        }
+      }
+    ]
+  }
+};
+
+// CHART 4: Grouped Bar
+const groupedBarSpec = {
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": "Total Sales by Region and Item",
+  "width": 100,
+  "height": 250,
+  ...dataValues,
+  "params": [{"name": "itemHL", "select": {"type": "point", "fields": ["Item"]}, "bind": "legend"}],
+  "mark": {"type": "bar", "stroke": "#fff", "strokeWidth": 0.5},
+  "encoding": {
+    "x": {"field": "Item", "type": "nominal", "title": null, "axis": {"labelAngle": -45}},
+    "y": {"field": "Total", "type": "quantitative", "aggregate": "sum", "title": "Total Sales ($)"},
+    "color": {"field": "Item", "type": "nominal", "scale": {"scheme": "set2"}, "legend": {"title": "Item"}},
+    "column": {"field": "Region", "type": "nominal", "title": "Region"},
+    "opacity": {"condition": {"param": "itemHL", "value": 1}, "value": 0.2},
+    "tooltip": [
+      {"field": "Region", "type": "nominal"},
+      {"field": "Item", "type": "nominal"},
+      {"field": "Total", "type": "quantitative", "aggregate": "sum", "title": "Total ($)", "format": ",.2f"}
+    ]
+  }
+};
+
+// CHART 5: Scatter Plot
+const scatterSpec = {
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": "Units vs Total - Colored by Region (drag to select)",
+  "width": 500,
+  "height": 350,
+  ...dataValues,
+  "params": [{"name": "brush", "select": {"type": "interval"}}],
+  "mark": {"type": "circle", "stroke": "#333", "strokeWidth": 0.5},
+  "encoding": {
+    "x": {"field": "Units", "type": "quantitative", "title": "Units Sold"},
+    "y": {"field": "Total", "type": "quantitative", "title": "Total Sales ($)"},
+    "color": {"condition": {"param": "brush", "field": "Region", "type": "nominal", "scale": {"scheme": "dark2"}}, "value": "lightgray"},
+    "size": {"field": "Unit Cost", "type": "quantitative", "title": "Unit Cost ($)", "scale": {"range": [40, 500]}},
+    "tooltip": [
+      {"field": "OrderDate", "type": "temporal", "title": "Date"},
+      {"field": "Rep", "type": "nominal"},
+      {"field": "Item", "type": "nominal"},
+      {"field": "Region", "type": "nominal"},
+      {"field": "Units", "type": "quantitative"},
+      {"field": "Unit Cost", "type": "quantitative", "format": ",.2f"},
+      {"field": "Total", "type": "quantitative", "format": ",.2f"}
+    ]
+  }
+};
+
+// MULTIVIEW
+const multiviewSpec = {
+  "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+  "title": {"text": "HW III - All Visualizations", "fontSize": 18},
+  ...dataValues,
+  "vconcat": [
+    donutSpec,
+    streamgraphSpec,
+    trellisSpec,
+    groupedBarSpec,
+    scatterSpec
+  ]
+};
+
+// RENDER ALL CHARTS
+vegaEmbed('#donut-chart', donutSpec, {actions: false});
+vegaEmbed('#streamgraph', streamgraphSpec, {actions: false});
+vegaEmbed('#trellis-histogram', trellisSpec, {actions: false});
+vegaEmbed('#grouped-bar', groupedBarSpec, {actions: false});
+vegaEmbed('#scatter-plot', scatterSpec, {actions: false});
+vegaEmbed('#multiview', multiviewSpec, {actions: false});
+</script>
+</body>
+</html>
